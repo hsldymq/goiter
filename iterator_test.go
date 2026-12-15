@@ -62,3 +62,13 @@ func TestIterator_Cache(t *testing.T) {
         break
     }
 }
+
+func TestIterator_ToSlice(t *testing.T) {
+	actual := Range(1, 5).Filter(func(v int) bool {
+		return v%2 == 0
+	}).ToSlice()
+	expect := []int{2, 4}
+	if !slices.Equal(expect, actual) {
+		t.Fatalf("expect: %v, actual: %v", expect, actual)
+	}
+}

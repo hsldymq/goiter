@@ -125,3 +125,83 @@ func Transform21[TIter Seq2X[T1, T2], TOut, T1, T2 any](
         }
     }
 }
+
+// FlatMap applies transformer to each value from iterator and yields all values from the returned iterators in order.
+func FlatMap[TIter SeqX[T], TOutIter SeqX[TOut], T, TOut any](
+	iterator TIter,
+	transformer func(T) TOutIter,
+) Iterator[TOut] {
+	return func(yield func(TOut) bool) {
+		for v := range iterator {
+			sub := iter.Seq[TOut](transformer(v))
+			if sub == nil {
+				continue
+			}
+			for out := range sub {
+				if !yield(out) {
+					return
+				}
+			}
+		}
+	}
+}
+
+// FlatMap2 is the iter.Seq2 version of FlatMap. It applies transformer to each pair and yields all pairs from the returned iterators in order.
+func FlatMap2[TIter Seq2X[T1, T2], TOutIter Seq2X[TOut1, TOut2], T1, T2, TOut1, TOut2 any](
+	iterator TIter,
+	transformer func(T1, T2) TOutIter,
+) Iterator2[TOut1, TOut2] {
+	return func(yield func(TOut1, TOut2) bool) {
+		for v1, v2 := range iterator {
+			sub := iter.Seq2[TOut1, TOut2](transformer(v1, v2))
+			if sub == nil {
+				continue
+			}
+			for out1, out2 := range sub {
+				if !yield(out1, out2) {
+					return
+				}
+			}
+		}
+	}
+}
+
+// FlatMap12 applies transformer to each value from iterator and yields all pairs from the returned two-value iterators in order.
+func FlatMap12[TIter SeqX[T], TOutIter Seq2X[TOut1, TOut2], T, TOut1, TOut2 any](
+	iterator TIter,
+	transformer func(T) TOutIter,
+) Iterator2[TOut1, TOut2] {
+	return func(yield func(TOut1, TOut2) bool) {
+		for v := range iterator {
+			sub := iter.Seq2[TOut1, TOut2](transformer(v))
+			if sub == nil {
+				continue
+			}
+			for out1, out2 := range sub {
+				if !yield(out1, out2) {
+					return
+				}
+			}
+		}
+	}
+}
+
+// FlatMap21 applies transformer to each pair from iterator and yields all values from the returned single-value iterators in order.
+func FlatMap21[TIter Seq2X[T1, T2], TOutIter SeqX[TOut], T1, T2, TOut any](
+	iterator TIter,
+	transformer func(T1, T2) TOutIter,
+) Iterator[TOut] {
+	return func(yield func(TOut) bool) {
+		for v1, v2 := range iterator {
+			sub := iter.Seq[TOut](transformer(v1, v2))
+			if sub == nil {
+				continue
+			}
+			for out := range sub {
+				if !yield(out) {
+					return
+				}
+			}
+		}
+	}
+}

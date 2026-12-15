@@ -70,3 +70,21 @@ func TestIterator2_Cache(t *testing.T) {
         break
     }
 }
+
+func TestIterator2_Swap(t *testing.T) {
+    swapped := Slice([]string{"a", "b"}).Swap()
+    actual := make([]Combined[string, int], 0, 2)
+    for value, index := range swapped {
+        actual = append(actual, Combined[string, int]{
+            V1: value,
+            V2: index,
+        })
+    }
+    expect := []Combined[string, int]{
+        {V1: "a", V2: 0},
+        {V1: "b", V2: 1},
+    }
+    if !slices.Equal(expect, actual) {
+        t.Fatalf("expect: %v, actual: %v", expect, actual)
+    }
+}

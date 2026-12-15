@@ -73,3 +73,8 @@ func (it Iterator[T]) Once() Iterator[T] {
 func (it Iterator[T]) FinishOnce() Iterator[T] {
 	return FinishOnce(it)
 }
+
+// ToSlice collects all values yielded by it into a new slice.
+func (it Iterator[T]) ToSlice() []T {
+	return ToSlice(it)
+}

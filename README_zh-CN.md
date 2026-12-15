@@ -17,12 +17,13 @@
 
 # 要求
 * go 版本 >= 1.23.0
+* go 版本 >= 1.27.0（可选，满足时会自动启用 `Iterator` 和 `Iterator2` 上的泛型方法）
 
 # 示例
 ### 示例 1: 遍历封装的集合
-假设你需要让外部代码遍历结构体中的一个slice, 但不想暴露这个slice, 你可以使用 `goiter.Slice` 或 `goiter.SliceElem` 函数.
+假设你需要让外部代码遍历结构体中的一个slice, 但不想暴露这个slice, 你可以使用 `goiter.Slice` 或 `goiter.SliceElems` 函数.
 
-`goiter.Slice` 和 `goiter.SliceElem` 类似于标准库中的 `slices.All` 和 `slices.Values` 函数，但它们还提供了 `slices.Backward` 那样的反向遍历功能。你可以通过将 true 作为第二个可选参数来启用反向遍历。
+`goiter.Slice` 和 `goiter.SliceElems` 类似于标准库中的 `slices.All` 和 `slices.Values` 函数，但它们还提供了 `slices.Backward` 那样的反向遍历功能。你可以通过将 `true` 作为第二个可选参数来启用反向遍历。
 
 ```go
 package example1
@@ -30,7 +31,6 @@ package example1
 import (
     "fmt"
     "github.com/hsldymq/goiter"
-    "iter"
 )
 
 type Student struct {
@@ -42,7 +42,7 @@ type School struct {
     students []*Student
 }
 
-// Students 方法返回一个迭代器，该迭代器遍历输出 School 中的每个Student对象，而无序直接暴露内部的slice。
+// Students 方法返回一个迭代器，该迭代器遍历输出 School 中的每个Student对象，而无需直接暴露内部的slice。
 func (s *School) Students() goiter.Iterator[*Student] {
     return goiter.SliceElems(s.students)
 }
@@ -129,7 +129,6 @@ package example3
 import (
     "fmt"
     "github.com/hsldymq/goiter"
-    "iter"
 )
 
 type Product struct {
@@ -231,12 +230,20 @@ func Demo() {
 * `Transform2`
 * `Transform12`
 * `Transform21`
+* `FlatMap`
+* `FlatMap2`
+* `FlatMap12`
+* `FlatMap21`
 
 ### 聚合
 * `Count`
 * `Count2`
 * `Reduce`
+* `Reduce2`
 * `Scan`
+* `Scan2`
+* `ToSlice`
+* `ToMapBy`
 
 ### 序列生成
 * `Range`
@@ -287,6 +294,10 @@ func Demo() {
 * `FinishOnce`
 * `FinishOnce2`
 
+### 缓存
+* `Cache`
+* `Cache2`
+
 ### 从数据源创建迭代器
 * `Items`
 * `Slice`
@@ -321,4 +332,27 @@ iterator = goiter.Filter(iterator, func(v int) bool {
 iterator := goiter.Items(1, 2, 3, 4, 5, 6).Filter(func(v int) bool {
     return v % 2 == 0
 })
+```
+
+### 泛型方法（Go 1.27+）
+当使用 Go 1.27 及以上版本编译时（通过 `//go:build go1.27` 自动启用），`Iterator[T]` 和 `Iterator2[T1, T2]` 还会额外提供带方法级类型参数的泛型方法；在 Go 1.23–1.26 下可继续使用对应的包级函数。
+
+* **`Iterator[T]`**：`Transform`、`Transform2`、`FlatMap`、`FlatMap2`、`Reduce`、`Scan`、`DistinctBy`、`Zip`、`ZipAs`、`OfType`、`ToMapBy`
+* **`Iterator2[T1, T2]`**：`Transform`、`TransformTo`、`FlatMap`、`FlatMapTo`、`Reduce`、`Scan`、`DistinctBy`
+
+```go
+// Go 1.27+ 直接链式完成过滤、转换与收集
+labels := goiter.Items(1, 2, 3, 4).
+    Filter(func(v int) bool { return v%2 == 0 }).
+    Transform(strconv.Itoa).
+    ToSlice() // []string{"2", "4"}
+
+// 展平嵌套切片并按 key 聚合为 map
+type User struct {
+    ID   int
+    Name string
+}
+byID := goiter.Items([]User{{1, "Alice"}}, []User{{2, "Bob"}}).
+    FlatMap(slices.Values).
+    ToMapBy(func(u User) int { return u.ID })
 ```
