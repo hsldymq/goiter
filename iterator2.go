@@ -79,3 +79,8 @@ func (it Iterator2[T1, T2]) Once() Iterator2[T1, T2] {
 func (it Iterator2[T1, T2]) FinishOnce() Iterator2[T1, T2] {
 	return FinishOnce2(it)
 }
+
+// Swap returns an iterator with the values in each pair exchanged.
+func (it Iterator2[T1, T2]) Swap() Iterator2[T2, T1] {
+	return Swap(it)
+}

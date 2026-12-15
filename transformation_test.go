@@ -196,3 +196,132 @@ func TestTransform21(t *testing.T) {
         t.Fatal(fmt.Sprintf("expect: %v, actual: %v", expect, actual))
     }
 }
+
+func TestFlatMap(t *testing.T) {
+	actual := slices.Collect(FlatMap(Items(0, 1, 2, 3), func(n int) Iterator[int] {
+		if n == 0 {
+			return nil
+		}
+		return Range(1, n)
+	}).Seq())
+	expect := []int{1, 1, 2, 1, 2, 3}
+	if !slices.Equal(expect, actual) {
+		t.Fatalf("expect: %v, actual: %v", expect, actual)
+	}
+
+	// early break
+	actual = nil
+	for v := range FlatMap(Items([]int{1, 2}, []int{3, 4}), slices.Values) {
+		actual = append(actual, v)
+		if len(actual) == 3 {
+			break
+		}
+	}
+	expect = []int{1, 2, 3}
+	if !slices.Equal(expect, actual) {
+		t.Fatalf("expect: %v, actual: %v", expect, actual)
+	}
+}
+
+func TestFlatMap2(t *testing.T) {
+	actual := make([]Combined[int, string], 0, 4)
+	it := FlatMap2(Slice([][]string{{}, {"a", "b"}, {"c"}}), func(idx int, ss []string) Iterator2[int, string] {
+		if len(ss) == 0 {
+			return nil
+		}
+		return Transform12(SliceElems(ss), func(s string) (int, string) {
+			return idx, s
+		})
+	})
+	for k, v := range it {
+		actual = append(actual, Combined[int, string]{V1: k, V2: v})
+	}
+	expect := []Combined[int, string]{
+		{V1: 1, V2: "a"},
+		{V1: 1, V2: "b"},
+		{V1: 2, V2: "c"},
+	}
+	if !slices.Equal(expect, actual) {
+		t.Fatalf("expect: %v, actual: %v", expect, actual)
+	}
+
+	// early break
+	actual = nil
+	for k, v := range it {
+		actual = append(actual, Combined[int, string]{V1: k, V2: v})
+		if len(actual) == 2 {
+			break
+		}
+	}
+	if !slices.Equal(expect[:2], actual) {
+		t.Fatalf("expect: %v, actual: %v", expect[:2], actual)
+	}
+}
+
+func TestFlatMap12(t *testing.T) {
+	actual := make([]Combined[int, string], 0, 3)
+	it := FlatMap12(Items([]string(nil), []string{"a", "b"}, []string{"c"}), slices.All)
+	for k, v := range it {
+		actual = append(actual, Combined[int, string]{V1: k, V2: v})
+	}
+	expect := []Combined[int, string]{
+		{V1: 0, V2: "a"},
+		{V1: 1, V2: "b"},
+		{V1: 0, V2: "c"},
+	}
+	if !slices.Equal(expect, actual) {
+		t.Fatalf("expect: %v, actual: %v", expect, actual)
+	}
+
+	// nil sub-iterator & early break
+	actual = nil
+	it2 := FlatMap12(Items(0, 1, 2), func(n int) Iterator2[int, int] {
+		if n == 0 {
+			return nil
+		}
+		return Transform12(Range(1, n), func(v int) (int, int) {
+			return n, v
+		})
+	})
+	for k, v := range it2 {
+		actual = append(actual, Combined[int, string]{V1: k, V2: fmt.Sprintf("%d", v)})
+		if len(actual) == 2 {
+			break
+		}
+	}
+	expect2 := []Combined[int, string]{
+		{V1: 1, V2: "1"},
+		{V1: 2, V2: "1"},
+	}
+	if !slices.Equal(expect2, actual) {
+		t.Fatalf("expect: %v, actual: %v", expect2, actual)
+	}
+}
+
+func TestFlatMap21(t *testing.T) {
+	it := FlatMap21(Slice([][]string{{}, {"a", "b"}, {"c"}}), func(idx int, ss []string) Iterator[string] {
+		if len(ss) == 0 {
+			return nil
+		}
+		return Transform(SliceElems(ss), func(s string) string {
+			return fmt.Sprintf("%d:%s", idx, s)
+		})
+	})
+	actual := slices.Collect(it.Seq())
+	expect := []string{"1:a", "1:b", "2:c"}
+	if !slices.Equal(expect, actual) {
+		t.Fatalf("expect: %v, actual: %v", expect, actual)
+	}
+
+	// early break
+	actual = nil
+	for v := range it {
+		actual = append(actual, v)
+		if len(actual) == 2 {
+			break
+		}
+	}
+	if !slices.Equal(expect[:2], actual) {
+		t.Fatalf("expect: %v, actual: %v", expect[:2], actual)
+	}
+}
