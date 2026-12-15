@@ -17,12 +17,13 @@ The purpose of this package is to serve as a foundational toolkit to simplify th
 
 # Requirements
 * go version >= 1.23.0
+* go version >= 1.27.0 (optional, automatically enables generic methods on `Iterator` and `Iterator2`)
 
 # Examples
 ### Example 1: Traversal of an encapsulated collection
-Suppose you need to allow external code to traverse a slice within a struct, but do not want to expose the slice. In this case, you can use the goiter.Slice or goiter.SliceElem function.
+Suppose you need to allow external code to traverse a slice within a struct, but do not want to expose the slice. In this case, you can use the `goiter.Slice` or `goiter.SliceElems` function.
 
-`goiter.Slice` and `goiter.SliceElem` are similar to the `slices.All` and `slices.Values` functions in the standard library, but they also offer reverse traversal capabilities like slices.Backward. You can enable reverse traversal by passing true as the second optional parameter.
+`goiter.Slice` and `goiter.SliceElems` are similar to the `slices.All` and `slices.Values` functions in the standard library, but they also offer reverse traversal capabilities like `slices.Backward`. You can enable reverse traversal by passing `true` as the second optional parameter.
 
 ```go
 package example1
@@ -30,7 +31,6 @@ package example1
 import (
     "fmt"
     "github.com/hsldymq/goiter"
-    "iter"
 )
 
 type Student struct {
@@ -129,7 +129,6 @@ package example3
 import (
     "fmt"
     "github.com/hsldymq/goiter"
-    "iter"
 )
 
 type Product struct {
@@ -231,12 +230,20 @@ The comments at the function definitions include simple examples to help you bet
 * `Transform2`
 * `Transform12`
 * `Transform21`
+* `FlatMap`
+* `FlatMap2`
+* `FlatMap12`
+* `FlatMap21`
 
 ### aggregation
 * `Count`
 * `Count2`
 * `Reduce`
+* `Reduce2`
 * `Scan`
+* `Scan2`
+* `ToSlice`
+* `ToMapBy`
 
 ### sequence
 * `Range`
@@ -287,6 +294,10 @@ The comments at the function definitions include simple examples to help you bet
 * `FinishOnce`
 * `FinishOnce2`
 
+### caching
+* `Cache`
+* `Cache2`
+
 ### Creating iterators from sources
 * `Items`
 * `Slice`
@@ -321,4 +332,27 @@ iterator = goiter.Filter(iterator, func(v int) bool {
 iterator := goiter.Items(1, 2, 3, 4, 5, 6).Filter(func(v int) bool {
     return v % 2 == 0
 })
+```
+
+### Generic methods (Go 1.27+)
+When building with Go 1.27 or newer (enabled automatically via `//go:build go1.27`), additional methods that introduce method-level type parameters are available directly on `Iterator[T]` and `Iterator2[T1, T2]`. On Go 1.23–1.26, use the corresponding package-level functions instead.
+
+* **`Iterator[T]`**: `Transform`, `Transform2`, `FlatMap`, `FlatMap2`, `Reduce`, `Scan`, `DistinctBy`, `Zip`, `ZipAs`, `OfType`, `ToMapBy`
+* **`Iterator2[T1, T2]`**: `Transform`, `TransformTo`, `FlatMap`, `FlatMapTo`, `Reduce`, `Scan`, `DistinctBy`
+
+```go
+// Chain filtering, transformation, and collection directly (Go 1.27+)
+labels := goiter.Items(1, 2, 3, 4).
+    Filter(func(v int) bool { return v%2 == 0 }).
+    Transform(strconv.Itoa).
+    ToSlice() // []string{"2", "4"}
+
+// Flatten nested slices and index results by key
+type User struct {
+    ID   int
+    Name string
+}
+byID := goiter.Items([]User{{1, "Alice"}}, []User{{2, "Bob"}}).
+    FlatMap(slices.Values).
+    ToMapBy(func(u User) int { return u.ID })
 ```
